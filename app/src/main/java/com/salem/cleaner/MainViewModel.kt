@@ -14,6 +14,10 @@ import androidx.lifecycle.viewModelScope
 import com.salem.cleaner.data.AppInfo
 import com.salem.cleaner.data.AppSort
 import com.salem.cleaner.data.AppsRepository
+import com.salem.cleaner.data.DuplicateGroup
+import com.salem.cleaner.data.WaApp
+import com.salem.cleaner.data.WaResult
+import com.salem.cleaner.data.WhatsAppScanner
 import com.salem.cleaner.data.FileScanner
 import com.salem.cleaner.data.JunkType
 import com.salem.cleaner.data.ScanProgress
@@ -70,6 +74,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var deleting by mutableStateOf(false); private set
     private var scanJob: Job? = null
 
+    // ===== واتساب =====
+    var waApp by mutableStateOf(WaApp.WHATSAPP)
+    var waAvailable by mutableStateOf<List<WaApp>>(emptyList()); private set
+    var waResult by mutableStateOf<WaResult?>(null); private set
+    var waScanning by mutableStateOf(false); private set
+    private val _waProgress = MutableStateFlow<ScanProgress?>(null)
+    val waProgress: StateFlow<ScanProgress?> = _waProgress
+    var waSelected by mutableStateOf<Set<String>>(emptySet()); private set
+    private var waJob: Job? = null
+
     init {
         refreshPermissions()
         refreshDeviceInfo()
@@ -86,6 +100,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshPermissions() {
         hasStorage = Perms.hasStorage(ctx)
         hasUsage = Perms.hasUsage(ctx)
+        if (hasStorage) refreshWaAvailable()
     }
 
     fun refreshDeviceInfo() {
@@ -229,12 +244,64 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** تحديد كل النسخ المكررة مع إبقاء نسخة واحدة (الأحدث أو الأقدم) في كل مجموعة */
     fun selectDuplicates(keepNewest: Boolean) {
         val r = result ?: return
-        val toSelect = r.duplicates.flatMap { g ->
+        selectedFiles = selectedFiles + pickDuplicates(r.duplicates, keepNewest)
+    }
+
+    private fun pickDuplicates(groups: List<DuplicateGroup>, keepNewest: Boolean): List<String> =
+        groups.flatMap { g ->
             val keep = if (keepNewest) g.files.maxByOrNull { it.modified } else g.files.minByOrNull { it.modified }
             g.files.filter { it.path != keep?.path }.map { it.path }
         }
-        selectedFiles = selectedFiles + toSelect
+
+    // ===================== واتساب =====================
+
+    fun refreshWaAvailable() {
+        waAvailable = WhatsAppScanner.available()
+        if (waApp !in waAvailable && waAvailable.isNotEmpty()) waApp = waAvailable.first()
     }
+
+    fun scanWhatsApp(app: WaApp = waApp) {
+        if (!hasStorage) {
+            message = "يجب منح صلاحية الوصول إلى جميع الملفات أولاً"
+            return
+        }
+        waJob?.cancel()
+        waApp = app
+        waScanning = true
+        waSelected = emptySet()
+        _waProgress.value = ScanProgress("جاري فحص ${app.title}…", 0, "")
+        waJob = viewModelScope.launch {
+            try {
+                waResult = WhatsAppScanner.scan(app) { _waProgress.value = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message = "حدث خطأ أثناء فحص واتساب: ${e.message}"
+            } finally {
+                waScanning = false
+                _waProgress.value = null
+            }
+        }
+    }
+
+    fun toggleWa(path: String) {
+        waSelected = if (path in waSelected) waSelected - path else waSelected + path
+    }
+
+    fun setWaSelected(paths: Collection<String>, selected: Boolean) {
+        waSelected = if (selected) waSelected + paths else waSelected - paths.toSet()
+    }
+
+    fun clearWaSelection() {
+        waSelected = emptySet()
+    }
+
+    fun selectWaDuplicates(keepNewest: Boolean) {
+        val r = waResult ?: return
+        waSelected = waSelected + pickDuplicates(r.duplicates, keepNewest)
+    }
+
+    fun deleteWaSelected() = deletePaths(waSelected)
 
     /** أهداف التنظيف السريع: كل الملفات غير المرغوبة عدا ملفات APK */
     fun quickCleanTargets(): List<String> =
@@ -270,6 +337,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             result = result?.without(deleted)
             selectedFiles = selectedFiles - deleted
+            waResult = waResult?.without(deleted)
+            waSelected = waSelected - deleted
             val failed = list.size - deleted.size
             message = buildString {
                 append("تم حذف ${deleted.size} عنصر وتوفير ${formatSize(freed)}")

@@ -200,7 +200,7 @@ object FileScanner {
         )
     }
 
-    private suspend fun findDuplicates(
+    suspend fun findDuplicates(
         files: List<FileItem>,
         onProgress: (ScanProgress) -> Unit,
     ): List<DuplicateGroup> {

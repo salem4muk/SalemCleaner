@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -31,6 +32,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.salem.cleaner.ui.AppsScreen
 import com.salem.cleaner.ui.DashboardScreen
 import com.salem.cleaner.ui.FilesScreen
+import com.salem.cleaner.ui.WhatsAppScreen
 import com.salem.cleaner.ui.theme.SalemTheme
 
 class MainActivity : ComponentActivity() {
@@ -65,6 +67,7 @@ private fun MainContent(vm: MainViewModel) {
         Triple("الرئيسية", Icons.Filled.Home, 0),
         Triple("التطبيقات", Icons.Filled.Apps, 1),
         Triple("الملفات", Icons.Filled.FolderOpen, 2),
+        Triple("واتساب", Icons.Filled.Forum, 3),
     )
 
     Scaffold(
@@ -90,7 +93,8 @@ private fun MainContent(vm: MainViewModel) {
             when (vm.mainTab) {
                 0 -> DashboardScreen(vm)
                 1 -> AppsScreen(vm)
-                else -> FilesScreen(vm)
+                2 -> FilesScreen(vm)
+                else -> WhatsAppScreen(vm)
             }
         }
     }

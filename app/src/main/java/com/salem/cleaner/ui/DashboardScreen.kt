@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
@@ -227,6 +228,19 @@ fun DashboardScreen(vm: MainViewModel) {
                 if (vm.hasUsage) "${vm.unusedAppsCount} لم تُستخدم منذ 30 يوماً" else "اضغط لإدارة وإلغاء تثبيت التطبيقات",
                 Modifier.fillMaxWidth()
             ) { vm.mainTab = 1 }
+        }
+
+        // ===== واتساب =====
+        if (vm.waAvailable.isNotEmpty()) {
+            item {
+                val wa = vm.waResult
+                SummaryTile(
+                    Icons.Filled.Forum, "منظّف واتساب",
+                    if (wa != null) formatSize(wa.totalSize) else "صور، فيديو، صوتيات، نسخ احتياطية",
+                    if (wa != null) "${wa.totalCount} ملف • مكرر ${formatSize(wa.duplicatesWasted)}" else "اضغط لفحص وسائط واتساب",
+                    Modifier.fillMaxWidth()
+                ) { vm.mainTab = 3 }
+            }
         }
     }
 }

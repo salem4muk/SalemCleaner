@@ -20,6 +20,7 @@
         tools:ignore="ScopedStorage" />
 
     <application
+        android:name=".SalemApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"

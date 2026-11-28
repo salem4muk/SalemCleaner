@@ -144,7 +144,7 @@ fun PermissionCard(title: String, desc: String, button: String, onClick: () -> U
 @Composable
 fun FileThumb(item: FileItem, size: Dp = 44.dp) {
     val shape = RoundedCornerShape(10.dp)
-    if (item.category == FileCategory.IMAGE && !item.isDir) {
+    if ((item.category == FileCategory.IMAGE || item.category == FileCategory.VIDEO) && !item.isDir) {
         AsyncImage(
             model = File(item.path),
             contentDescription = null,
